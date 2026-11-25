@@ -3,22 +3,22 @@
 namespace Voxora.Models
 {
     /// <summary>
-    /// Manages the window dimensions based on the screen resolution.
+    /// Manages window dimensions and adjusts size properties based on screen parameters.
     /// </summary>
     public class WindowSizeManager
     {
         /// <summary>
-        /// Gets or sets the window width.
+        /// Gets or sets the width of the window. The default value is 600.
         /// </summary>
         public double WindowWidth { get; set; } = 600;
 
         /// <summary>
-        /// Gets or sets the window height.
+        /// Gets or sets the height of the window. The default value is 600.
         /// </summary>
         public double WindowHeight { get; set; } = 600;
 
         /// <summary>
-        /// Sets the window dimensions to 70% of the primary screen resolution.
+        /// Calculates and sets the window dimensions to 70% of the primary screen's width and height.
         /// </summary>
         public void SetWindowSize()
         {

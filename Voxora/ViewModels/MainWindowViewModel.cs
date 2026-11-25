@@ -1,148 +1,242 @@
 ﻿using System.ComponentModel;
 using System.IO;
 using System.Runtime.CompilerServices;
-using System.Windows;
 using System.Windows.Input;
 using Voxora.Models;
+using Voxora.Services;
+using Voxora.Views;
 
 namespace Voxora.ViewModels
 {
-    /// <summary>
-    /// Manages the main window functionality, including audio recording,
-    /// window operations, and speech transcription.
-    /// </summary>
     public class MainWindowViewModel : INotifyPropertyChanged
     {
-        private string fileAddress = "";
+        // Fields
+        private readonly IWindowService _windowService;
+        private readonly IWhisperService _whisperService;
+        private RecordManager? _recordManager;
 
-        /// <summary>
-        /// Gets or sets the window dimensions.
-        /// </summary>
-        public WindowSizeManager WindowSize { get; set; } = new WindowSizeManager();
+        private string _soundName = string.Empty;
+        private bool _isRecording;
+        private bool _isTranscribing;
+        private string? _errorMessage = string.Empty;
+        private string _errorMessageFound = "Collapsed";
 
-        private IWindowService _windowService;
+        // Properties
+        public WindowSizeManager WindowSize { get; } = new WindowSizeManager();
 
-        /// <summary>
-        /// Gets or sets the command used to close the window.
-        /// </summary>
-        public ICommand WindowCloseCommand { get; set; }
-
-        /// <summary>
-        /// Gets or sets the command used to toggle the window state.
-        /// </summary>
-        public ICommand WindowStateCommand { get; set; }
-
-        /// <summary>
-        /// Gets or sets the command used to minimize the window.
-        /// </summary>
-        public ICommand WindowMinimizeCommand { get; set; }
-
-        private bool _isRecording = false;
-
-        /// <summary>
-        /// Gets or sets a value indicating whether audio recording is in progress.
-        /// </summary>
         public bool IsRecording
         {
             get => _isRecording;
-            set
+            private set
             {
+                if (_isRecording == value)
+                    return;
+
                 _isRecording = value;
                 OnPropertyChanged();
             }
         }
 
-        /// <summary>
-        /// Gets or sets the command used to start and stop audio recording.
-        /// </summary>
-        public ICommand RecordCommand { get; set; }
-
-        private RecordManager Record;
-
-        /// <summary>
-        /// Gets or sets the service responsible for audio transcription.
-        /// </summary>
-        public IWhisperService whisperService { get; set; } = new WhisperService();
-
-        /// <summary>
-        /// Initializes a new instance of the MainWindowViewModel class.
-        /// </summary>
-        /// <param name="windowService">
-        /// Provides window management operations.
-        /// </param>
-        public MainWindowViewModel(IWindowService windowService)
+        public bool IsTranscribing
         {
-            WindowSize.SetWindowSize();
-            _windowService = windowService;
+            get => _isTranscribing;
+            private set
+            {
+                if (_isTranscribing == value)
+                    return;
 
-            WindowCloseCommand = new RelayCommand(CloseMethod);
-            WindowStateCommand = new RelayCommand(WindowStateMethod);
-            WindowMinimizeCommand = new RelayCommand(MinimizeMethod);
-            RecordCommand = new RelayCommand(RecordMethod);
+                _isTranscribing = value;
+                OnPropertyChanged();
+            }
         }
 
-        /// <summary>
-        /// Closes the main window.
-        /// </summary>
+        public string? ErrorMessage
+        {
+            get => _errorMessage;
+            set
+            {
+                if (!string.IsNullOrWhiteSpace(value))
+                    ErrorMessageFound = "Visible";
+                else
+                    ErrorMessageFound = "Collapsed";
+
+                _errorMessage = value;
+
+                OnPropertyChanged();
+            }
+        }
+
+        public string ErrorMessageFound
+        {
+            get => _errorMessageFound;
+            set
+            {
+                _errorMessageFound = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // Commands
+        public ICommand WindowCloseCommand { get; }
+        public ICommand WindowStateCommand { get; }
+        public ICommand WindowMinimizeCommand { get; }
+        public ICommand RecordCommand { get; }
+        public ICommand OpenSettingsCommand { get; }
+
+        // Constructor
+        public MainWindowViewModel(IWindowService windowService, IWhisperService whisperService)
+        {
+            _windowService = windowService;
+            _whisperService = whisperService;
+
+            WindowSize.SetWindowSize();
+
+            WindowCloseCommand = new RelayCommand(CloseMethod);
+
+            WindowStateCommand = new RelayCommand(WindowStateMethod);
+
+            WindowMinimizeCommand = new RelayCommand(MinimizeMethod);
+
+            RecordCommand = new RelayCommand(async () => await RecordMethod());
+
+            OpenSettingsCommand = new RelayCommand(OpenSettingsMethod);
+        }
+
+        // Window Methods
         private void CloseMethod()
         {
             _windowService.WindowClose();
         }
 
-        /// <summary>
-        /// Starts or stops audio recording and initiates transcription
-        /// when recording is stopped.
-        /// </summary>
-        private void RecordMethod()
-        {
-            // Existing implementation
-        }
-
-        /// <summary>
-        /// Toggles the main window between maximized and normal states.
-        /// </summary>
         private void WindowStateMethod()
         {
             _windowService.WindowState();
         }
 
-        /// <summary>
-        /// Minimizes the main window.
-        /// </summary>
         private void MinimizeMethod()
         {
             _windowService.WindowMinimize();
         }
 
-        /// <summary>
-        /// Occurs when a property value changes.
-        /// </summary>
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        /// <summary>
-        /// Notifies the UI that a property value has changed.
-        /// </summary>
-        /// <param name="propertyName">
-        /// The name of the property that changed.
-        /// </param>
-        protected virtual void OnPropertyChanged(
-            [CallerMemberName] string propertyName = "")
+        // Recording Methods
+        private async Task RecordMethod()
         {
-            PropertyChanged?.Invoke(
-                this,
-                new PropertyChangedEventArgs(propertyName));
+            ErrorMessage = string.Empty;
+
+            if (IsTranscribing)
+                return;
+
+            if (IsRecording)
+            {
+                await StopRecording();
+            }
+            else
+            {
+                StartRecording();
+            }
         }
 
-        /// <summary>
-        /// Generates a unique WAV file path in the Sounds directory.
-        /// </summary>
-        /// <returns>
-        /// The full path of the generated WAV file.
-        /// </returns>
+        private void StartRecording()
+        {
+            try
+            {
+                _soundName = CreateSoundName();
+
+                _recordManager = new RecordManager(_soundName);
+
+                _recordManager.StartRecording();
+
+                IsRecording = true;
+            }
+            catch (InvalidOperationException ex)
+            {
+                ErrorMessage = ex.Message;
+
+                _recordManager = null;
+                IsRecording = false;
+            }
+        }
+
+        private async Task StopRecording()
+        {
+            try
+            {
+                if (_recordManager == null)
+                    return;
+
+                _recordManager.StopRecording();
+
+                _recordManager = null;
+
+                IsRecording = false;
+
+                await TranscribeRecording();
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = ex.Message;
+            }
+        }
+
+        // Transcription Methods
+        private async Task TranscribeRecording()
+        {
+            try
+            {
+                IsTranscribing = true;
+
+                string fileName = Path.GetFileName(_soundName);
+
+                string extractedText = await Task.Run(() => _whisperService.TranscribeVoice(fileName));
+
+                _windowService.OpenWindow(new ExtractedTextView(extractedText));
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = ex.Message;
+            }
+            finally
+            {
+                IsTranscribing = false;
+            }
+        }
+
+        // File Methods
         private string CreateSoundName()
         {
-            // Existing implementation
-            return "";
+            string folderAddress = Path.Combine(Environment.CurrentDirectory, "Sounds");
+
+            Directory.CreateDirectory(folderAddress);
+
+            var existingNumbers = Directory
+                .EnumerateFiles(folderAddress, "*.wav")
+                .Select(Path.GetFileNameWithoutExtension)
+                .Where(name => name != null && name.StartsWith("Voxora", StringComparison.OrdinalIgnoreCase))
+                .Select(name => name!.Substring(6)).Select(name => int.TryParse(name, out int number) ? number : -1)
+                .Where(number => number > 0)
+                .ToHashSet();
+
+            int nextNumber = 1;
+
+            while (existingNumbers.Contains(nextNumber))
+            {
+                nextNumber++;
+            }
+
+            return Path.Combine(folderAddress, $"Voxora{nextNumber}.wav");
+        }
+
+        // Setting Methods
+        private void OpenSettingsMethod()
+        {
+            _windowService.OpenWindow(new Views.Settings());
+        }
+
+        // Property Changed
+        public event PropertyChangedEventHandler? PropertyChanged;
+        protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = "")
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
     }
 }

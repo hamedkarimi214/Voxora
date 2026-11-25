@@ -1,6 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Input;
-using Voxora.Models;
+using Voxora.Services;
 using Voxora.ViewModels;
 
 namespace Voxora
@@ -11,10 +11,11 @@ namespace Voxora
         public MainWindow()
         {
             var windowService = new WindowService(this);
+            var whisperService = new WhisperService();
 
             InitializeComponent();
 
-            DataContext = new MainWindowViewModel(windowService);
+            DataContext = new MainWindowViewModel(windowService, whisperService);
         }
 
         // Allows the window to be dragged by its header

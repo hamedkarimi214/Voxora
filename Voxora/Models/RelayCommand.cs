@@ -3,24 +3,29 @@
 namespace Voxora.Models
 {
     /// <summary>
-    /// Implements the ICommand interface to support command binding in MVVM.
+    /// Provides an implementation of the <see cref="ICommand"/> interface that relays its execution and validation logic to delegates.
     /// </summary>
     public class RelayCommand : ICommand
     {
+        /// <summary>
+        /// The delegate used to determine whether the command can execute.
+        /// </summary>
         private readonly Func<bool>? _canExecute;
+
+        /// <summary>
+        /// The delegate to invoke when the command is executed.
+        /// </summary>
         private readonly Action _execute;
 
         /// <summary>
-        /// Occurs when the command's execution availability changes.
+        /// Occurs when changes occur that affect whether or not the command should execute.
         /// </summary>
         public event EventHandler? CanExecuteChanged;
 
         /// <summary>
-        /// Initializes a command that can always execute.
+        /// Initializes a new instance of the <see cref="RelayCommand"/> class that can always execute.
         /// </summary>
-        /// <param name="execute">
-        /// The action to execute when the command is invoked.
-        /// </param>
+        /// <param name="execute">The action to execute when the command is invoked.</param>
         public RelayCommand(Action execute)
         {
             _execute = execute;
@@ -28,15 +33,10 @@ namespace Voxora.Models
         }
 
         /// <summary>
-        /// Initializes a command with a condition that determines
-        /// whether the command can execute.
+        /// Initializes a new instance of the <see cref="RelayCommand"/> class with a condition determining whether it can execute.
         /// </summary>
-        /// <param name="execute">
-        /// The action to execute when the command is invoked.
-        /// </param>
-        /// <param name="canExecute">
-        /// A function that determines whether the command can execute.
-        /// </param>
+        /// <param name="execute">The action to execute when the command is invoked.</param>
+        /// <param name="canExecute">The function that determines whether the command can execute.</param>
         public RelayCommand(Action execute, Func<bool> canExecute)
         {
             _execute = execute;
@@ -44,25 +44,19 @@ namespace Voxora.Models
         }
 
         /// <summary>
-        /// Determines whether the command can execute.
+        /// Determines whether the command can execute in its current state.
         /// </summary>
-        /// <param name="parameter">
-        /// Data passed to the command. This implementation does not use it.
-        /// </param>
-        /// <returns>
-        /// True if the command can execute; otherwise, false.
-        /// </returns>
+        /// <param name="parameter">Data used by the command (not used in this parameterless implementation).</param>
+        /// <returns><see langword="true"/> if the command can execute; otherwise, <see langword="false"/>.</returns>
         public bool CanExecute(object? parameter)
         {
             return _canExecute?.Invoke() ?? true;
         }
 
         /// <summary>
-        /// Executes the command's associated action.
+        /// Executes the action associated with this command.
         /// </summary>
-        /// <param name="parameter">
-        /// Data passed to the command. This implementation does not use it.
-        /// </param>
+        /// <param name="parameter">Data used by the command (not used in this parameterless implementation).</param>
         public void Execute(object? parameter)
         {
             _execute();
