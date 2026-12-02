@@ -13,7 +13,7 @@ namespace Voxora.ViewModels
         // Fields
         private readonly IWindowService _windowService;
         private readonly IWhisperService _whisperService;
-        private RecordManager? _recordManager;
+        private RecordService? _recordService;
 
         private string _soundName = string.Empty;
         private bool _isRecording;
@@ -142,9 +142,9 @@ namespace Voxora.ViewModels
             {
                 _soundName = CreateSoundName();
 
-                _recordManager = new RecordManager(_soundName);
+                _recordService = new RecordService();
 
-                _recordManager.StartRecording();
+                _recordService.StartRecording(_soundName);
 
                 IsRecording = true;
             }
@@ -152,7 +152,7 @@ namespace Voxora.ViewModels
             {
                 ErrorMessage = ex.Message;
 
-                _recordManager = null;
+                _recordService = null;
                 IsRecording = false;
             }
         }
@@ -161,12 +161,12 @@ namespace Voxora.ViewModels
         {
             try
             {
-                if (_recordManager == null)
+                if (_recordService == null)
                     return;
 
-                _recordManager.StopRecording();
+                _recordService.StopRecording();
 
-                _recordManager = null;
+                _recordService = null;
 
                 IsRecording = false;
 

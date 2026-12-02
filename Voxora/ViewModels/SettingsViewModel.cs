@@ -14,6 +14,7 @@ namespace Voxora.ViewModels
     {
         // Fields
         private readonly IWindowService _windowService;
+        private readonly IRecordService _recordService;
 
         MMDeviceEnumerator end;
         MMDevice mic;
@@ -22,6 +23,8 @@ namespace Voxora.ViewModels
         private string? _errorMessage;
         private string _errorMessageFound = "Collapsed";
         private int _microphoneVolume;
+        private int _microphoneInputLevel = 0;
+        private bool _isMicTest = false;
 
         public ObservableCollection<MicrophoneDevice> AvailableMicrophones { get; set; } = new ObservableCollection<MicrophoneDevice>();
 
@@ -86,15 +89,30 @@ namespace Voxora.ViewModels
             }
         }
 
+        public int MicrophoneInputLevel
+        {
+            get => _microphoneInputLevel;
+            set
+            {
+                _microphoneInputLevel = value;
+                OnPropertyChanged();
+            }
+        }
+
         // Commands
         public ICommand WindowCloseCommand { get; }
+        public ICommand TestMicrophoneCommand { get; }
 
         // Constructor
-        public SettingsViewModel(IWindowService windowService)
+        public SettingsViewModel(IWindowService windowService, IRecordService recordService)
         {
             _windowService = windowService;
+            _recordService = recordService;
+
+            _recordService.LevelChanged += OnLevelChanged;
 
             WindowCloseCommand = new RelayCommand(WindowCloseMethod);
+            TestMicrophoneCommand = new RelayCommand(TestMicrophoneMethod);
 
             try
             {
@@ -106,6 +124,14 @@ namespace Voxora.ViewModels
             {
                 ErrorMessage = ex.Message;
             }
+        }
+
+        private void OnLevelChanged(double level)
+        {
+            Application.Current.Dispatcher.BeginInvoke(() =>
+            {
+                MicrophoneInputLevel = (int)level;
+            });
         }
 
         // Window Methods
@@ -140,6 +166,18 @@ namespace Voxora.ViewModels
             mic = end.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
 
             MicrophoneVolume = (int)(mic.AudioEndpointVolume.MasterVolumeLevelScalar * 100);
+        }
+
+        private void TestMicrophoneMethod()
+        {
+            if (_isMicTest)
+                _recordService.StopTestMicLive();
+            else
+            {
+                _recordService.StartTestMicLive();
+            }
+
+            _isMicTest = !_isMicTest;
         }
 
         // Property Changed

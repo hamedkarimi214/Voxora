@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Input;
+using Voxora.Models;
 using Voxora.Services;
 using Voxora.ViewModels;
 
@@ -15,8 +16,9 @@ namespace Voxora.Views
             InitializeComponent();
 
             var windowService = new WindowService(this);
+            var recordService = new RecordService();
 
-            DataContext = new SettingsViewModel(windowService);
+            DataContext = new SettingsViewModel(windowService, recordService);
         }
 
         // Drag current window

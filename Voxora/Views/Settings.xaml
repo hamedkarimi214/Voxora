@@ -22,6 +22,37 @@
             <GradientStop Color="#8B5CF6" Offset="1"/>
         </LinearGradientBrush>
 
+        <!-- این استایل را می‌توانید در بخش Window.Resources اضافه کنید -->
+        <Style x:Key="SmoothProgressBar" TargetType="ProgressBar">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid x:Name="TemplateRoot">
+                            <!-- پس‌زمینه نوار -->
+                            <Border Background="#141D32" CornerRadius="4"/>
+
+                            <!-- بخش پرشونده (Indicator) -->
+                            <Border x:Name="PART_Track" HorizontalAlignment="Left">
+                                <Border Background="#34D399" CornerRadius="4"/>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <!-- هر زمان مقدار Value تغییر کرد، انیمیشن اجرا شود -->
+                <EventTrigger RoutedEvent="RangeBase.ValueChanged">
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetProperty="Value"
+                                     Duration="0:0:0.15"/>
+                            <!-- سرعت انیمیشن: ۱۵۰ میلی‌ثانیه -->
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- استایل اسکرول‌بار سفارشی و مدرن برنامه -->
         <Style TargetType="ScrollBar">
             <Setter Property="Background" Value="Transparent"/>
@@ -362,8 +393,51 @@
 
                                 <!-- نوار سنجش میزان صدا (Audio Level Meter) -->
                                 <Grid Height="8" Margin="0,4,0,4">
-                                    <Border Background="#141D32" CornerRadius="4"/>
-                                    <ProgressBar Value="{Binding MicrophoneInputLevel, FallbackValue=45}"
+                                    <!-- کارت ۲: تست میکروفون و نمایشگر صدا (VU Meter) -->
+                                    <Border Background="#0E1528" BorderBrush="#1A2542" BorderThickness="1" CornerRadius="12" Padding="18" Margin="0,0,0,16">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,10">
+                                                <TextBlock Text="TEST MICROPHONE" FontSize="11" FontWeight="Bold" Foreground="#60A5FA" VerticalAlignment="Center"/>
+                                                <!-- دکمه تست زنده -->
+                                                <Button HorizontalAlignment="Right"
+                    Command="{Binding TestMicrophoneCommand}"
+                    Cursor="Hand"
+                    Background="#15213D"
+                    BorderBrush="#253A68"
+                    BorderThickness="1"
+                    Padding="12,5"
+                    Foreground="#93C5FD">
+                                                    <Button.Resources>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="CornerRadius" Value="6"/>
+                                                        </Style>
+                                                    </Button.Resources>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Ellipse Width="6" Height="6" Fill="#34D399" Margin="0,0,6,0"/>
+                                                        <TextBlock Text="Check Input" FontSize="11.5" FontWeight="Medium"/>
+                                                    </StackPanel>
+                                                </Button>
+                                            </Grid>
+
+                                            <!-- نوار سنجش میزان صدا با انیمیشن نرم -->
+                                            <Grid Height="8" Margin="0,4,0,4">
+                                                <ProgressBar Style="{StaticResource SmoothProgressBar}"
+                         Value="{Binding MicrophoneInputLevel, FallbackValue=0}"
+                         Maximum="100"
+                         Height="8"
+                         BorderThickness="0"
+                         Background="Transparent"
+                         Foreground="#34D399"/>
+                                            </Grid>
+
+                                            <Grid Margin="0,4,0,0">
+                                                <TextBlock Text="Low" FontSize="10" Foreground="#475569" HorizontalAlignment="Left"/>
+                                                <TextBlock Text="Optimal" FontSize="10" Foreground="#475569" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="High" FontSize="10" Foreground="#475569" HorizontalAlignment="Right"/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                    <ProgressBar Value="{Binding MicrophoneInputLevel, FallbackValue=0}"
                                                  Maximum="100"
                                                  Height="8"
                                                  BorderThickness="0"
